@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="text-center mb-5">
+    <h1 class="display-4 mb-3">مرحباً بك في موقع تعلم لغة بايثون</h1>
+    <p class="lead">ابدأ رحلتك في تعلم لغة بايثون من الصفر إلى الاحتراف</p>
+    
+    <div class="row justify-content-center mt-4">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">ما الذي ستتعلمه؟</h5>
+                    <p class="card-text">
+                        معنا ستتعلم لغة البايثون خطوة بخطوة، بدءاً من الأساسيات ووصولاً إلى المستويات المتقدمة.
+                        ستتمكن من كتابة برامجك الأولى، فهم المفاهيم البرمجية، وتطوير مشاريعك الخاصة.
+                    </p>
+                    <a href="#lessons" class="btn btn-primary">ابدأ التعلم الآن</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="lessons" class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>الدروس المتاحة</h2>
+        <div class="btn-group" role="group">
+            <button type="button" class="btn btn-outline-primary filter-btn active" data-level="all">الكل</button>
+            <button type="button" class="btn btn-outline-success filter-btn" data-level="مبتدئ">مبتدئ</button>
+            <button type="button" class="btn btn-outline-warning filter-btn" data-level="متوسط">متوسط</button>
+            <button type="button" class="btn btn-outline-danger filter-btn" data-level="متقدم">متقدم</button>
+        </div>
+    </div>
+    
+    <div class="row" id="lessons-container">
+        {% for lesson in lessons %}
+        <div class="col-md-4 mb-4 lesson-item" data-level="{{ lesson.level }}">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <span class="badge bg-{{ 'success' if lesson.level == 'مبتدئ' else 'warning' if lesson.level == 'متوسط' else 'danger' }}">
+                            {{ lesson.level }}
+                        </span>
+                        <span class="text-muted">الدرس {{ loop.index }}</span>
+                    </div>
+                    <h5 class="card-title">{{ lesson.title }}</h5>
+                    <p class="card-text text-muted">
+                        {{ lesson.content | striptags | truncate(100) }}
+                    </p>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <a href="{{ url_for('lesson', lesson_id=lesson.id) }}" class="btn btn-outline-primary w-100">
+                        ابدأ الدرس
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="bg-light p-5 rounded-3 mb-5">
+    <div class="row align-items-center">
+        <div class="col-md-8">
+            <h3>جاهز لبدء رحلتك البرمجية؟</h3>
+            <p class="lead">انضم إلى آلاف المتعلمين الذين بدأوا رحلتهم في تعلم البرمجة معنا</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <a href="#lessons" class="btn btn-primary btn-lg">ابدأ التعلم الآن</a>
+        </div>
+    </div>
+</div>
+
+<style>
+.lesson-item {
+    transition: all 0.3s ease;
+}
+.lesson-item.hidden {
+    display: none;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const lessonItems = document.querySelectorAll('.lesson-item');
+    
+    filterButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            // Update active button
+            filterButtons.forEach(btn => btn.classList.remove('active'));
+            this.classList.add('active');
+            
+            const level = this.dataset.level;
+            
+            // Filter lessons
+            lessonItems.forEach(item => {
+                if (level === 'all' || item.dataset.level === level) {
+                    item.classList.remove('hidden');
+                } else {
+                    item.classList.add('hidden');
+                }
+            });
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,112 @@
+/* Exercises Page Styling */
+
+.exercise-card {
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    margin-bottom: 2rem;
+    border: none;
+}
+
+.exercise-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+}
+
+.exercise-card .card-header {
+    font-weight: 600;
+    border-bottom: none;
+    padding: 1.25rem 1.5rem;
+}
+
+.exercise-card .card-body {
+    padding: 1.5rem;
+}
+
+.exercise-card pre {
+    background-color: #f8f9fa;
+    border-radius: 6px;
+    padding: 1rem;
+    border: 1px solid #eee;
+    direction: ltr;
+    text-align: left;
+}
+
+.exercise-card code {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: #333;
+}
+
+/* Make code blocks LTR */
+.code-block {
+    direction: ltr !important;
+    text-align: left !important;
+    unicode-bidi: plaintext !important;
+}
+
+/* Exercise feedback styling */
+.alert {
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+    border: none;
+}
+
+.alert-success {
+    background-color: #d4edda;
+    color: #155724;
+}
+
+.alert-danger {
+    background-color: #f8d7da;
+    color: #721c24;
+}
+
+/* Button styling */
+.btn-exercise {
+    font-weight: 500;
+    padding: 0.5rem 1.5rem;
+    border-radius: 50px;
+    transition: all 0.3s ease;
+}
+
+/* Loading spinner */
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.fa-spinner {
+    animation: spin 1s linear infinite;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .exercise-card {
+        margin-bottom: 1.5rem;
+    }
+    
+    .exercise-card .card-header {
+        padding: 1rem;
+    }
+    
+    .exercise-card .card-body {
+        padding: 1.25rem;
+    }
+}
+
+/* Make sure code is selectable and editable */
+pre[contenteditable="true"] {
+    outline: 1px solid #ddd;
+    min-height: 100px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+pre[contenteditable="true"]:focus {
+    outline: 2px solid #0d6efd;
+    background-color: #fff;
+}

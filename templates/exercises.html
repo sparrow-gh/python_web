@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block title %}تمارين بايثون{% endblock %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/exercises.css') }}">
+<!-- Highlight.js theme -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/github.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <h1 class="mb-4 text-center">
+                <i class="fas fa-tasks me-2"></i>تمارين تفاعلية
+            </h1>
+            
+            <!-- Exercise 1 -->
+            <div class="card mb-4" id="exercise1">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-code me-2"></i>التمرين الأول: المتغيرات
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">
+                        قم بإنشاء متغير باسم <code>name</code> وقم بتعيين قيمته إلى اسمك.
+                    </p>
+                    <div class="mb-3">
+                        <textarea id="exercise1Editor" class="form-control code-editor" rows="3" style="font-family: 'Courier New', monospace; direction: ltr; text-align: left;"># اكتب الكود الخاص بك هنا
+name = ""</textarea>
+                    </div>
+                    <button class="btn btn-primary check-btn" data-exercise="1">
+                        <i class="fas fa-check me-1"></i>تحقق من الحل
+                    </button>
+                    <div id="exercise1Feedback" class="mt-3"></div>
+                </div>
+            </div>
+
+            <!-- Exercise 2 -->
+            <div class="card mb-4" id="exercise2">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-calculator me-2"></i>التمرين الثاني: العمليات الحسابية
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">
+                        قم بإنشاء دالة <code>add</code> تأخذ رقمين وتقوم بإرجاع مجموعهما.
+                    </p>
+                    <div class="mb-3">
+                        <textarea id="exercise2Editor" class="form-control code-editor" rows="4" style="font-family: 'Courier New', monospace; direction: ltr; text-align: left;"># اكتب الكود الخاص بك هنا
+def add(a, b):
+    # اكتب كود الدالة هنا
+    pass</textarea>
+                    </div>
+                    <button class="btn btn-success check-btn" data-exercise="2">
+                        <i class="fas fa-check me-1"></i>تحقق من الحل
+                    </button>
+                    <div id="exercise2Feedback" class="mt-3"></div>
+                </div>
+            </div>
+
+            <!-- Exercise 3 -->
+            <div class="card mb-4" id="exercise3">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">
+                        <i class="fas fa-sync-alt me-2"></i>التمرين الثالث: الحلقات
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">
+                        استخدم حلقة <code>for</code> لطباعة الأرقام من 1 إلى 5.
+                    </p>
+                    <div class="mb-3">
+                        <textarea id="exercise3Editor" class="form-control code-editor" rows="4" style="font-family: 'Courier New', monospace; direction: ltr; text-align: left;"># اكتب الكود الخاص بك هنا
+for i in range(1, 6):
+    print(i)</textarea>
+                    </div>
+                    <button class="btn btn-info text-white check-btn" data-exercise="3">
+                        <i class="fas fa-check me-1"></i>تحقق من الحل
+                    </button>
+                    <div id="exercise3Feedback" class="mt-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+// Function to execute Python code
+async function executePythonCode(code) {
+    try {
+        const response = await fetch('/api/execute', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ code: code })
+        });
+        
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'فشل تنفيذ الكود');
+        }
+        
+        return await response.json();
+    } catch (error) {
+        console.error('Error executing Python code:', error);
+        throw error;
+    }
+}
+
+// Function to check exercise solutions
+async function checkExercise(exerciseNum) {
+    console.log('Checking exercise', exerciseNum);
+    const editor = document.querySelector(`#exercise${exerciseNum}Editor`);
+    const feedback = document.querySelector(`#exercise${exerciseNum}Feedback`);
+    const button = document.querySelector(`.check-btn[data-exercise="${exerciseNum}"]`);
+    
+    if (!editor || !feedback || !button) {
+        console.error('Could not find required elements for exercise', exerciseNum);
+        return;
+    }
+    
+    const code = editor.value;
+    const originalButtonText = button.innerHTML;
+    
+    // Show loading state
+    button.disabled = true;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>جارٍ التحقق...';
+    
+    // Clear previous feedback
+    feedback.innerHTML = '';
+    
+    try {
+            let result;
+            let passed = false;
+            
+            // Execute the Python code on the server
+            const execution = await executePythonCode(code);
+            
+            switch(exerciseNum) {
+                case 1:
+                    // Test for name variable
+                    try {
+                        if (execution.stderr) {
+                            throw new Error(execution.stderr);
+                        }
+                        
+                        // Check if the code prints the name
+                        if (execution.stdout && execution.stdout.trim()) {
+                            passed = true;
+                            result = `أحسنت! تم تنفيذ الكود بنجاح. المخرجات: ${execution.stdout}`;
+                        } else {
+                            result = 'يجب طباعة قيمة المتغير name باستخدام print()';
+                        }
+                    } catch (e) {
+                        result = `حدث خطأ: ${e.message}`;
+                    }
+                    break;
+                    
+                case 2:
+                    // Test for add function
+                    try {
+                        if (execution.stderr) {
+                            throw new Error(execution.stderr);
+                        }
+                        
+                        // Test the add function
+                        const testCode = `${code}
+print(add(2, 3) == 5 and add(-1, 1) == 0)`;
+                        
+                        const testExecution = await executePythonCode(testCode);
+                        
+                        if (testExecution.stdout && testExecution.stdout.trim() === 'True') {
+                            passed = true;
+                            result = 'ممتاز! الدالة تعمل بشكل صحيح.';
+                        } else {
+                            result = 'الدالة لا تعيد المجموع الصحيح لجميع المدخلات';
+                        }
+                    } catch (e) {
+                        result = `حدث خطأ: ${e.message}`;
+                    }
+                    break;
+                    
+                case 3:
+                    // Test for loop
+                    try {
+                        if (execution.stderr) {
+                            throw new Error(execution.stderr);
+                        }
+                        
+                        const output = execution.stdout || '';
+                        const lines = output.trim().split('\n').map(line => line.trim()).filter(line => line);
+                        
+                        if (lines.length === 5 && 
+                            lines[0] === '1' && 
+                            lines[1] === '2' && 
+                            lines[2] === '3' && 
+                            lines[3] === '4' && 
+                            lines[4] === '5') {
+                            passed = true;
+                            result = 'رائع! الحلقة تعمل بشكل صحيح.';
+                        } else {
+                            result = 'يجب طباعة الأرقام من 1 إلى 5، كل رقم في سطر';
+                        }
+                    } catch (e) {
+                        result = `حدث خطأ: ${e.message}`;
+                    }
+                    break;
+            }
+            
+            // Show feedback
+            feedback.innerHTML = `
+                <div class="alert ${passed ? 'alert-success' : 'alert-danger'}">
+                    <i class="fas ${passed ? 'fa-check-circle' : 'fa-times-circle'} me-2"></i>
+                    ${result}
+                </div>
+            `;
+            
+        } catch (error) {
+            console.error('Error in checkExercise:', error);
+            feedback.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    حدث خطأ غير متوقع: ${error.message}
+                </div>
+            `;
+    } finally {
+        // Re-enable the button
+        button.disabled = false;
+        button.innerHTML = originalButtonText;
+    }
+}
+
+// Function to initialize code editors
+function initializeCodeEditors() {
+    // Add tab support and auto-resize to all code editors
+    document.querySelectorAll('.code-editor').forEach(editor => {
+        // Set initial height based on content
+        editor.style.height = 'auto';
+        editor.style.height = (editor.scrollHeight) + 'px';
+        
+        // Handle tab key
+        editor.addEventListener('keydown', function(e) {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = this.selectionStart;
+                const end = this.selectionEnd;
+                
+                // Set textarea value to: text before caret + tab + text after caret
+                this.value = this.value.substring(0, start) +
+                    '    ' + this.value.substring(end);
+                
+                // Put caret at right position again (add one for the tab)
+                this.selectionStart = this.selectionEnd = start + 4;
+                
+                // Trigger input for auto-resize
+                this.dispatchEvent(new Event('input'));
+            }
+        });
+        
+        // Auto-resize the textarea as the user types
+        editor.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
+    });
+    
+    // Add click handlers to all check buttons
+    document.querySelectorAll('.check-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const exerciseNum = this.getAttribute('data-exercise');
+            checkExercise(parseInt(exerciseNum, 10));
+        });
+    });
+}
+
+// Initialize everything when the page loads
+document.addEventListener('DOMContentLoaded', function() {
+    initializeCodeEditors();
+    
+    // Add any other initialization code here
+    console.log('Exercises page initialized');
+});
+</script>
+{% endblock %}

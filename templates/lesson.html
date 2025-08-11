@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-body">
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('home') }}">الرئيسية</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ lesson.title }}</li>
+            </ol>
+        </nav>
+        
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="mb-0">{{ lesson.title }}</h1>
+            <span class="badge bg-{{ 'success' if lesson.level == 'مبتدئ' else 'warning' if lesson.level == 'متوسط' else 'danger' }}">
+                {{ lesson.level }}
+            </span>
+        </div>
+        
+        <div class="lesson-content mb-5">
+            {{ lesson.content | safe }}
+            
+            {% if 'code_example' in lesson %}
+            <div class="card bg-light mt-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="me-2">جرب بنفسك</span>
+                        <span class="badge bg-info">JavaScript</span>
+                    </div>
+                    <div>
+                        <button class="btn btn-sm btn-outline-secondary me-2" onclick="clearOutput()" id="clearButton">
+                            <i class="fas fa-trash-alt me-1"></i> مسح المخرجات
+                        </button>
+                        <button class="btn btn-sm btn-success" onclick="runCode()" id="runButton">
+                            <i class="fas fa-play me-1"></i> تشغيل الكود
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <pre class="m-0"><code id="codeEditor" class="language-javascript" contenteditable="true" spellcheck="false">{{ lesson.code_example }}</code></pre>
+                </div>
+                <div class="card-footer p-3">
+                    <div class="output-header d-flex justify-content-between align-items-center mb-2">
+                        <small class="text-muted">المخرجات:</small>
+                    </div>
+                    <div id="codeOutput" class="code-output"></div>
+                </div>
+            </div>
+            {% endif %}
+            
+            {% if 'video_url' in lesson %}
+            <div class="mt-5">
+                <h4>فيديو تعليمي</h4>
+                <div class="ratio ratio-16x9 mt-3">
+                    <iframe src="{{ lesson.video_url }}" title="{{ lesson.title }}" allowfullscreen></iframe>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="d-flex justify-content-between mt-5 pt-4 border-top">
+            {% if lesson.id > 1 %}
+            <a href="{{ url_for('lesson', lesson_id=lesson.id-1) }}" class="btn btn-outline-primary">
+                &larr; الدرس السابق
+            </a>
+            {% else %}
+            <div></div>
+            {% endif %}
+            
+            <a href="{{ url_for('home') }}" class="btn btn-secondary">
+                العودة للقائمة
+            </a>
+            
+            {% if lesson.id < lessons|length %}
+            <a href="{{ url_for('lesson', lesson_id=lesson.id+1) }}" class="btn btn-primary">
+                الدرس التالي &rarr;
+            </a>
+            {% else %}
+            <div></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Simple Code Execution Script -->
+<script>
+// Global variables
+let codeEditor, outputDiv, runButton;
+
+// Initialize when the page loads
+document.addEventListener('DOMContentLoaded', function() {
+    // Get references to elements
+    codeEditor = document.getElementById('codeEditor');
+    outputDiv = document.getElementById('codeOutput');
+    runButton = document.getElementById('runButton');
+    
+    // Set up syntax highlighting
+    document.querySelectorAll('pre code').forEach((block) => {
+        hljs.highlightElement(block);
+    });
+    
+    // Set up tab support for the code editor
+    if (codeEditor) {
+        codeEditor.addEventListener('keydown', function(e) {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = this.selectionStart;
+                const end = this.selectionEnd;
+                
+                // Insert 4 spaces
+                this.textContent = this.textContent.substring(0, start) + '    ' + this.textContent.substring(end);
+                
+                // Move cursor to after the inserted spaces
+                const newPos = start + 4;
+                const range = document.createRange();
+                const sel = window.getSelection();
+                
+                range.setStart(this.firstChild, newPos);
+                range.collapse(true);
+                
+                sel.removeAllRanges();
+                sel.addRange(range);
+            }
+        });
+        
+        // Auto-resize code editor
+        function resizeEditor() {
+            codeEditor.style.height = 'auto';
+            codeEditor.style.height = (codeEditor.scrollHeight) + 'px';
+        }
+        
+        codeEditor.addEventListener('input', resizeEditor);
+        resizeEditor();
+    }
+});
+
+// Clear the output
+function clearOutput() {
+    outputDiv.innerHTML = '';
+}
+
+// Format a value for display
+function formatOutput(value) {
+    if (value === null) return 'None';
+    if (value === undefined) return 'undefined';
+    if (typeof value === 'boolean') return value ? 'True' : 'False';
+    if (Array.isArray(value)) return `[${value.map(formatOutput).join(', ')}]`;
+    if (typeof value === 'object') {
+        try {
+            return JSON.stringify(value, null, 2);
+        } catch (e) {
+            return String(value);
+        }
+    }
+    return String(value);
+}
+
+// Add a line of output
+function addOutput(content, type = 'log') {
+    const outputLine = document.createElement('div');
+    outputLine.className = `console-${type} mb-1`;
+    outputLine.textContent = content;
+    outputDiv.appendChild(outputLine);
+    outputDiv.scrollTop = outputDiv.scrollHeight;
+}
+
+// Python-like print function
+function print(...args) {
+    const output = args.map(arg => formatOutput(arg)).join(' ');
+    addOutput(output, 'log');
+}
+
+// Run the code
+async function runCode() {
+    const code = codeEditor.textContent;
+    
+    // Clear previous output
+    outputDiv.innerHTML = '';
+    
+    // Show loading message
+    const loadingMsg = document.createElement('div');
+    loadingMsg.className = 'text-muted mb-2';
+    loadingMsg.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> جاري تنفيذ الكود...';
+    outputDiv.appendChild(loadingMsg);
+    
+    // Disable run button during execution
+    runButton.disabled = true;
+    runButton.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> جاري التشغيل';
+    
+    // Use setTimeout to allow UI to update
+    setTimeout(() => {
+        try {
+            // Clear loading message
+            outputDiv.innerHTML = '';
+            
+            // Create a function with the code
+            const func = new Function('print', `
+                try {
+                    ${code}
+                } catch (error) {
+                    print('حدث خطأ: ' + error.message);
+                    console.error(error);
+                }
+            `);
+            
+            // Execute the code with our print function
+            func(print);
+            
+            // If no output was generated, show success message
+            if (outputDiv.children.length === 0) {
+                const successMsg = document.createElement('div');
+                successMsg.className = 'text-success';
+                successMsg.innerHTML = '<i class="fas fa-check-circle me-1"></i> تم تنفيذ الكود بنجاح';
+                outputDiv.appendChild(successMsg);
+            }
+        } catch (error) {
+            // Display error message
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'alert alert-danger';
+            errorDiv.innerHTML = `
+                <h5 class="alert-heading">حدث خطأ</h5>
+                <p class="mb-0">${error.message}</p>
+                ${error.stack ? `<pre class="mt-2 mb-0 small">${error.stack}</pre>` : ''}
+            `;
+            outputDiv.appendChild(errorDiv);
+        } finally {
+            // Re-enable the run button
+            runButton.disabled = false;
+            runButton.innerHTML = '<i class="fas fa-play me-1"></i> تشغيل الكود';
+        }
+    }, 100);
+}
+</script>
+
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+{% endblock %}
